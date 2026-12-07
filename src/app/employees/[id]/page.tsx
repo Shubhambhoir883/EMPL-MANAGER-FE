@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import {
@@ -22,7 +22,7 @@ import {
 } from '@/lib/employees';
 import type { Employee } from '@/types/employee';
 
-export default function EmployeeDetailsPage() {
+function EmployeeDetailsContent() {
   const { id } = useParams<{ id: string }>();
   const { user, isLoading: authLoading } = useAuth();
   const router = useRouter();
@@ -203,5 +203,19 @@ export default function EmployeeDetailsPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function EmployeeDetailsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+          <div className="h-64 animate-pulse rounded-2xl bg-slate-200" />
+        </div>
+      }
+    >
+      <EmployeeDetailsContent />
+    </Suspense>
   );
 }
