@@ -6,6 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { ArrowLeft, Pencil } from 'lucide-react';
 import { EmployeeForm } from '@/components/EmployeeForm';
+import { EmployeeFormSkeleton } from '@/components/EmployeeSkeletons';
 import { useAuth } from '@/context/AuthContext';
 import { getApiErrorMessage } from '@/lib/api';
 import {
@@ -58,23 +59,14 @@ function EditEmployeeContent() {
   }, [user, id]);
 
   const handleUpdate = async (values: EmployeeFormValues) => {
-    try {
-      await updateEmployee(id, values);
-      toast.success('Employee updated successfully');
-      router.push(`/employees/${id}`);
-      router.refresh();
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, 'Failed to update employee'));
-      throw error;
-    }
+    await updateEmployee(id, values);
+    toast.success('Employee updated successfully');
+    router.push(`/employees/${id}`);
+    router.refresh();
   };
 
   if (authLoading || !user || isLoading) {
-    return (
-      <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-        <div className="h-64 animate-pulse rounded-2xl bg-slate-200" />
-      </div>
-    );
+    return <EmployeeFormSkeleton />;
   }
 
   if (error || !employee) {

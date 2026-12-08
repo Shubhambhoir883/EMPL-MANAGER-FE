@@ -10,13 +10,18 @@ import {
   Pencil,
   Plus,
   Search,
+  Trash2,
   Users,
   X,
 } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { DeleteConfirmModal } from '@/components/DeleteConfirmModal';
+import { DashboardTableSkeleton } from '@/components/EmployeeSkeletons';
 import { useAuth } from '@/context/AuthContext';
 import { getApiErrorMessage } from '@/lib/api';
 import {
   COMMON_DEPARTMENTS,
+  deleteEmployee,
   fetchEmployees,
   formatCurrency,
   formatDate,
@@ -33,6 +38,7 @@ export default function DashboardPage() {
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [page, setPage] = useState(1);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -41,6 +47,10 @@ export default function DashboardPage() {
 
   const [isFetching, setIsFetching] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
+  const [employeeToDelete, setEmployeeToDelete] = useState<Employee | null>(
+    null,
+  );
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -87,7 +97,7 @@ export default function DashboardPage() {
     return () => {
       active = false;
     };
-  }, [user, page, debouncedSearch, department, status]);
+  }, [user, page, debouncedSearch, department, status, refreshKey]);
 
   const hasFilters = Boolean(debouncedSearch || department || status);
 
@@ -110,6 +120,28 @@ export default function DashboardPage() {
     setDepartment('');
     setStatus('');
     setPage(1);
+  };
+
+  const handleDeleteEmployee = async () => {
+    if (!employeeToDelete || isDeleting) return;
+
+    setIsDeleting(true);
+    try {
+      await deleteEmployee(employeeToDelete._id);
+
+      const nextTotal = Math.max(0, total - 1);
+      const nextTotalPages = Math.max(1, Math.ceil(nextTotal / PAGE_LIMIT));
+      setEmployeeToDelete(null);
+      toast.success('Employee deleted successfully');
+      setIsFetching(true);
+      const nextPage = Math.min(page, nextTotalPages);
+      if (nextPage === page) setRefreshKey((current) => current + 1);
+      else setPage(nextPage);
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Failed to delete employee'));
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   if (authLoading || !user) {
@@ -207,11 +239,7 @@ export default function DashboardPage() {
             <p className="text-sm font-medium text-red-600">{fetchError}</p>
           </div>
         ) : isFetching ? (
-          <div className="space-y-3 p-6">
-            <div className="h-10 animate-pulse rounded-lg bg-slate-100" />
-            <div className="h-12 animate-pulse rounded-lg bg-slate-100" />
-            <div className="h-12 animate-pulse rounded-lg bg-slate-100" />
-          </div>
+          <DashboardTableSkeleton />
         ) : employees.length === 0 ? (
           <div className="px-6 py-14 text-center">
             <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
@@ -249,7 +277,7 @@ export default function DashboardPage() {
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto">
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full border-collapse text-left text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
@@ -325,12 +353,103 @@ export default function DashboardPage() {
                             <Pencil className="h-3.5 w-3.5" />
                             <span>Edit</span>
                           </Link>
+                          <button
+                            type="button"
+                            onClick={() => setEmployeeToDelete(employee)}
+                            aria-label={`Delete ${employee.firstName} ${employee.lastName}`}
+                            className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-50"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            <span>Delete</span>
+                          </button>
                         </div>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+            </div>
+
+            <div className="divide-y divide-slate-200 md:hidden">
+              {employees.map((employee) => (
+                <article key={employee._id} className="space-y-3 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <Link
+                        href={`/employees/${employee._id}`}
+                        className="block truncate text-sm font-semibold text-slate-900 hover:text-indigo-600"
+                      >
+                        {employee.firstName} {employee.lastName}
+                      </Link>
+                      <p className="truncate text-xs text-slate-500">
+                        {employee.email}
+                      </p>
+                    </div>
+                    <span
+                      className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${
+                        employee.status === 'active'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      {employee.status}
+                    </span>
+                  </div>
+
+                  <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
+                    <div className="min-w-0">
+                      <dt className="text-slate-500">Role & department</dt>
+                      <dd className="truncate font-medium text-slate-800">
+                        {employee.designation} · {employee.department}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-slate-500">Phone</dt>
+                      <dd className="truncate font-medium text-slate-800">
+                        {employee.phone}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-slate-500">Salary</dt>
+                      <dd className="font-medium text-slate-800">
+                        {formatCurrency(employee.salary)}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-slate-500">Joined</dt>
+                      <dd className="font-medium text-slate-800">
+                        {formatDate(employee.joiningDate)}
+                      </dd>
+                    </div>
+                  </dl>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    <Link
+                      href={`/employees/${employee._id}`}
+                      className="inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 px-2 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      <span>View</span>
+                    </Link>
+                    <Link
+                      href={`/employees/${employee._id}/edit`}
+                      className="inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 px-2 py-2 text-xs font-medium text-indigo-600 hover:bg-indigo-50"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      <span>Edit</span>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => setEmployeeToDelete(employee)}
+                      aria-label={`Delete ${employee.firstName} ${employee.lastName}`}
+                      className="inline-flex items-center justify-center gap-1 rounded-lg border border-red-200 px-2 py-2 text-xs font-medium text-red-600 hover:bg-red-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>Delete</span>
+                    </button>
+                  </div>
+                </article>
+              ))}
             </div>
 
             {/* Pagination */}
@@ -370,6 +489,17 @@ export default function DashboardPage() {
           </>
         )}
       </div>
+      <DeleteConfirmModal
+        isOpen={employeeToDelete !== null}
+        itemName={
+          employeeToDelete
+            ? `${employeeToDelete.firstName} ${employeeToDelete.lastName}`
+            : ''
+        }
+        isDeleting={isDeleting}
+        onCancel={() => setEmployeeToDelete(null)}
+        onConfirm={() => void handleDeleteEmployee()}
+      />
     </div>
   );
 }

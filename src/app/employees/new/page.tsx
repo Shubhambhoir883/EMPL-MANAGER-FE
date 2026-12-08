@@ -6,8 +6,8 @@ import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { ArrowLeft, UserPlus } from 'lucide-react';
 import { EmployeeForm } from '@/components/EmployeeForm';
+import { EmployeeFormSkeleton } from '@/components/EmployeeSkeletons';
 import { useAuth } from '@/context/AuthContext';
-import { getApiErrorMessage } from '@/lib/api';
 import { createEmployee, type EmployeeFormValues } from '@/lib/employees';
 
 export default function NewEmployeePage() {
@@ -21,23 +21,14 @@ export default function NewEmployeePage() {
   }, [isLoading, user, router]);
 
   const handleCreate = async (values: EmployeeFormValues) => {
-    try {
-      await createEmployee(values);
-      toast.success('Employee added successfully');
-      router.push('/dashboard');
-      router.refresh();
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, 'Failed to add employee'));
-      throw error;
-    }
+    await createEmployee(values);
+    toast.success('Employee added successfully');
+    router.push('/dashboard');
+    router.refresh();
   };
 
   if (isLoading || !user) {
-    return (
-      <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-        <div className="h-64 animate-pulse rounded-2xl bg-slate-200" />
-      </div>
-    );
+    return <EmployeeFormSkeleton />;
   }
 
   return (

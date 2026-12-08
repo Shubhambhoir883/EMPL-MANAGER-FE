@@ -36,9 +36,11 @@ export function DeleteConfirmModal({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
-      role="dialog"
+      role="alertdialog"
       aria-modal="true"
       aria-labelledby="delete-modal-title"
+      aria-describedby="delete-modal-description"
+      aria-busy={isDeleting}
       onClick={() => {
         if (!isDeleting) onCancel();
       }}
@@ -76,7 +78,10 @@ export function DeleteConfirmModal({
           </button>
         </div>
 
-        <p className="mt-4 text-sm leading-relaxed text-slate-600">
+        <p
+          id="delete-modal-description"
+          className="mt-4 text-sm leading-relaxed text-slate-600"
+        >
           Are you sure you want to permanently remove{' '}
           <span className="font-semibold text-slate-900">{itemName}</span> from
           your employee directory?
@@ -86,6 +91,7 @@ export function DeleteConfirmModal({
           <button
             type="button"
             disabled={isDeleting}
+            autoFocus
             onClick={onCancel}
             className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           >

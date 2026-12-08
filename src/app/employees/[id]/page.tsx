@@ -13,6 +13,7 @@ import {
   Pencil,
   Phone,
 } from 'lucide-react';
+import { EmployeeDetailSkeleton } from '@/components/EmployeeSkeletons';
 import { useAuth } from '@/context/AuthContext';
 import { getApiErrorMessage } from '@/lib/api';
 import {
@@ -65,11 +66,7 @@ function EmployeeDetailsContent() {
   }, [user, id]);
 
   if (authLoading || !user || isLoading) {
-    return (
-      <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-        <div className="h-64 animate-pulse rounded-2xl bg-slate-200" />
-      </div>
-    );
+    return <EmployeeDetailSkeleton />;
   }
 
   if (error || !employee) {
@@ -209,11 +206,7 @@ function EmployeeDetailsContent() {
 export default function EmployeeDetailsPage() {
   return (
     <Suspense
-      fallback={
-        <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-          <div className="h-64 animate-pulse rounded-2xl bg-slate-200" />
-        </div>
-      }
+      fallback={<EmployeeDetailSkeleton />}
     >
       <EmployeeDetailsContent />
     </Suspense>

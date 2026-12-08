@@ -1,6 +1,10 @@
 export function DashboardTableSkeleton() {
   return (
-    <div className="animate-pulse">
+    <div
+      role="status"
+      aria-label="Loading employees"
+      className="animate-pulse"
+    >
       {/* Desktop table skeleton */}
       <div className="hidden md:block">
         <div className="border-b border-slate-200 bg-slate-50 px-5 py-3.5">
@@ -71,7 +75,11 @@ export function DashboardTableSkeleton() {
 
 export function EmployeeDetailSkeleton() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+    <div
+      role="status"
+      aria-label="Loading employee details"
+      className="mx-auto max-w-3xl px-4 py-8 sm:px-6"
+    >
       <div className="mb-5 h-4 w-32 animate-pulse rounded bg-slate-200" />
       <div className="animate-pulse rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
         <div className="flex flex-col gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-center sm:justify-between">
@@ -102,7 +110,11 @@ export function EmployeeDetailSkeleton() {
 
 export function EmployeeFormSkeleton() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+    <div
+      role="status"
+      aria-label="Loading employee form"
+      className="mx-auto max-w-3xl px-4 py-8 sm:px-6"
+    >
       <div className="mb-5 h-4 w-32 animate-pulse rounded bg-slate-200" />
       <div className="animate-pulse rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
         <div className="mb-6 flex items-center gap-3 border-b border-slate-200 pb-5">
